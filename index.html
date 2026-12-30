@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Did it slip before release? · Cycle review</title>
+  <meta name="description" content="Reveal two simulated camera frames to check whether a part slipped before a gripper’s release command. An unofficial sketch by Wali Ahed Hussain.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191a1b'/%3E%3Cpath d='M10 23H6V7h20v16h-4' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath fill='%23ff7a38' d='M12 15h8v12h-8z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="identity">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <path d="M2 4h32v17l-5 5h-3V10H10v16H7l-5-5z" fill="currentColor"/>
+        <path d="M13 17h10v15H13z" fill="#f66523"/>
+      </svg>
+      Cycle review
+    </div>
+    <p>Unofficial sketch by Wali <span>·</span> <span>simulated frames and controller events</span></p>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <h1>Did it slip before release?</h1>
+        <p id="hint">Track the yellow mark on the part against the fixed marks on the jaws.</p>
+      </div>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="Sample cycle">
+          <button type="button" data-cycle="A" aria-pressed="true">Cycle A</button>
+          <button type="button" data-cycle="B" aria-pressed="false" title="Try cycle B with the same outer frames">Cycle B</button>
+        </div>
+        <button id="reset" type="button" title="Reset to cycle A with two frames">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5v5h5M3.8 10a8.5 8.5 0 1 1 .9 6"/></svg>
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <section class="viewer" aria-label="Gripper camera and controller timeline">
+      <div class="timeline">
+        <div class="readouts">
+          <span class="camera">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="14" height="14" rx="2.5"/><path d="m16 10 6-3.5v11L16 14"/>
+            </svg>
+            CAM 01 <span class="fps">25 FPS</span>
+          </span>
+          <span class="command">Release command <b>·</b> 0 ms</span>
+          <span class="count"><span id="frame-count"></span><span class="frame-unit"> frames</span></span>
+        </div>
+
+        <div class="track">
+          <ol id="frames" aria-label="Frames in time order"></ol>
+          <div class="needle" aria-hidden="true"></div>
+          <div id="bracket" aria-hidden="true">
+            <span><span id="duration"></span><span class="window-unit"> window</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="review">
+        <div class="finding" role="status" aria-atomic="true">
+          <div>
+            <div class="eyebrow">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4a1 1 0 0 1 1-1h8l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9z"/><circle cx="8" cy="8" r="1.2"/></svg>
+              Draft label <span id="cycle-name"></span>
+            </div>
+            <h2 id="label"></h2>
+          </div>
+          <div class="evidence">
+            <p id="observation"></p>
+            <p id="reason"></p>
+          </div>
+        </div>
+        <button type="button" id="reveal" aria-controls="frames" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6.5" y="4" width="11" height="16" rx="1.5"/><path d="M2 6v12M22 6v12"/>
+          </svg>
+          <span>Show middle frames</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>
+      <span>Both samples assume synced clocks and one downward slip. Zero marks the command.<br class="wide"> The actual jaw opening time is unknown.</span>
+    </p>
+    <p>Inspired by <a href="https://cretelabs.ai/">Crete Labs’ “Trace a failure”<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></p>
+  </footer>
+
+  <template id="frame">
+    <li>
+      <div class="image" role="img">
+        <svg class="scene" viewBox="0 0 300 234" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <use href="#station"/>
+          <use class="part" href="#ceramic"/>
+          <use href="#grip"/>
+          <use href="#grain"/>
+        </svg>
+        <span class="offset" aria-hidden="true"></span>
+        <svg class="hidden-icon icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 3l18 18M6.5 6.5C4.6 7.7 3 9.6 2 12c2 4 5.6 7 10 7 2 0 3.6-.5 5-1.4M10 5.2 12 5c4.4 0 8 3 10 7q-.9 1.9-2.1 3.2M10 10a3 3 0 0 0 4 4"/>
+        </svg>
+      </div>
+      <span class="time" aria-hidden="true"></span>
+    </li>
+  </template>
+
+  <!-- Shared camera geometry. The part alone moves, at five drawing units per sample pixel. -->
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <linearGradient id="room" x2="0" y2="1">
+        <stop stop-color="#12171b"/><stop offset=".61" stop-color="#4d565c"/><stop offset="1" stop-color="#101316"/>
+      </linearGradient>
+      <linearGradient id="steel" x2=".25" y2="1">
+        <stop stop-color="#525961"/><stop offset=".23" stop-color="#a3abb0"/><stop offset=".41" stop-color="#7b8389"/>
+        <stop offset=".76" stop-color="#4e565d"/><stop offset="1" stop-color="#30383d"/>
+      </linearGradient>
+      <linearGradient id="edge">
+        <stop stop-color="#333a40"/><stop offset=".1" stop-color="#b9c0c3"/>
+        <stop offset=".34" stop-color="#737c84"/><stop offset=".97" stop-color="#293035"/><stop offset="1" stop-color="#14171a"/>
+      </linearGradient>
+      <linearGradient id="pad">
+        <stop stop-color="#0d1014"/><stop offset=".13" stop-color="#444c52"/><stop offset=".53" stop-color="#252a2f"/>
+        <stop offset=".94" stop-color="#111417"/><stop offset="1" stop-color="#08090c"/>
+      </linearGradient>
+      <linearGradient id="porcelain">
+        <stop stop-color="#706e64"/><stop offset=".045" stop-color="#b6b4aa"/><stop offset=".19" stop-color="#edece3"/>
+        <stop offset=".34" stop-color="#fcfcf6"/><stop offset=".56" stop-color="#e8e7df"/>
+        <stop offset=".78" stop-color="#c2c1b9"/><stop offset=".925" stop-color="#a19e92"/><stop offset="1" stop-color="#63645d"/>
+      </linearGradient>
+      <linearGradient id="rim" x2="0" y2="1">
+        <stop stop-color="#d0d0c8"/><stop offset=".65" stop-color="#f8faf3"/><stop offset="1" stop-color="#b6b4ab"/>
+      </linearGradient>
+      <linearGradient id="ink">
+        <stop stop-color="#dfa809"/><stop offset=".21" stop-color="#ffef44"/><stop offset=".75" stop-color="#ffdb0d"/><stop offset="1" stop-color="#c79408"/>
+      </linearGradient>
+      <linearGradient id="ring" x2=".2" y2="1">
+        <stop stop-color="#111619"/><stop offset=".55" stop-color="#484e53"/><stop offset="1" stop-color="#c7ccce"/>
+      </linearGradient>
+      <radialGradient id="shade">
+        <stop offset=".54" stop-color="#020609" stop-opacity="0"/><stop offset="1" stop-color="#020609" stop-opacity=".55"/>
+      </radialGradient>
+      <pattern id="teeth" width="12" height="5" patternUnits="userSpaceOnUse">
+        <path d="M0 1h12" stroke="#929696" stroke-opacity=".36"/><path d="M0 3h12" stroke="#020304" stroke-opacity=".84" stroke-width="2"/>
+      </pattern>
+      <pattern id="milled" width="20" height="3" patternUnits="userSpaceOnUse">
+        <path d="M0 0h20" stroke="#fff" stroke-opacity=".12"/>
+      </pattern>
+      <filter id="blur"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="texture" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+      <g id="station">
+        <rect width="300" height="234" fill="url(#room)"/>
+        <g filter="url(#blur)">
+          <path d="M-8 10h48v162H-8zM252 0h23v163h-23zM66 0h100v118H66z" fill="#0d1317"/>
+          <path d="M-10 97h15v46h-15zM281 55h29v71h-29zM124 0h10v90h-10z" fill="#aeb5b7"/>
+          <path d="M-10 167h336v9H-10z" fill="#a3a6a5"/>
+          <path d="M-10 186h320v24H-10zM91 225h220v12H91z" fill="#070a0c"/>
+          <path d="M-5 221h80l17-37H47zM266 170h37v72h-17z" fill="#535d65"/>
+        </g>
+        <rect width="300" height="234" fill="url(#shade)"/>
+      </g>
+      <g id="ceramic">
+        <path d="M101 65h98v94l-5 6c-16 6-72 6-88 0l-5-6z" fill="#79796f"/>
+        <path d="M101 65h98v92l-5 6c-16 6-72 6-88 0l-5-6z" fill="url(#porcelain)"/>
+        <path d="M101 67q0-5 6-8c14-5 72-5 86 0q6 3 6 8c-16 7-82 7-98 0" fill="url(#rim)"/>
+        <ellipse cx="150" cy="62" rx="28" ry="4.1" fill="#898981"/>
+        <ellipse cx="150" cy="63.6" rx="26" ry="2.9" fill="#44453f"/>
+        <path d="M103 68q47 9 94 0M104 160q46 10 92 0" fill="none" stroke="white" opacity=".52"/>
+        <path d="M101 111h98v9h-98z" fill="#4b4025"/>
+        <path d="M101 112h98v6h-98z" fill="url(#ink)"/>
+      </g>
+      <g id="bolt">
+        <circle r="12.4" fill="url(#ring)"/><circle r="11" fill="#171c1f"/>
+        <circle r="9.5" fill="url(#steel)" stroke="#9ca2a6" stroke-width=".65"/>
+        <path d="M-5.6 0-2.8-5h5.6l2.8 5-2.8 5h-5.6z" fill="#15191d" stroke="url(#ring)" stroke-width="1.5"/>
+        <path d="m-5 0 2.7-4.5h5L5 0 2-2h-4z" fill="#090b0e"/>
+      </g>
+      <g id="jaw">
+        <path d="M3-3h89v98L68 123H29L3 98z" fill="#0b0e11"/>
+        <path d="M8-3h79v76L67 98H30L8 76z" fill="url(#steel)"/>
+        <path d="M6-3h9v82L6 70zM74-3h16v82H74z" fill="url(#edge)"/>
+        <path d="M16-3h52v41H16z" fill="#161a1d"/>
+        <path d="M19-3h46v39H19z" fill="url(#steel)"/>
+        <use href="#bolt" x="43" y="14"/>
+        <path d="M21 44h68v109l-13 12H48L21 139z" fill="#13181b"/>
+        <path d="M23 43h61l5 5v101l-14 13H48L23 137z" fill="url(#steel)" stroke="#15191b"/>
+        <path d="M23 43h61l5 5v101l-14 13H48L23 137z" fill="url(#milled)"/>
+        <path d="M23 137V43h60l4 4" fill="none" stroke="#dadfe0" stroke-width="1.4"/>
+        <path d="M24 46h8v89l-8 2zM76 47h12v101l-12 11z" fill="url(#edge)"/>
+        <path d="m24 137 8-2 20 22h24l-2 5H48z" fill="#798289"/>
+        <path d="M85 61h14l4 5v95l-4 4H85z" fill="url(#pad)" stroke="#101215"/>
+        <path d="M94 65h8v96h-8z" fill="url(#teeth)"/>
+        <path d="M87 63v98" stroke="#aeb6ba" opacity=".6"/>
+        <use href="#bolt" x="54" y="72"/>
+        <use href="#bolt" x="54" y="131" transform="rotate(15 54 131)"/>
+        <path d="M65 110h38v10H65z" fill="#2a261c"/>
+        <path d="M66 112h36v6H66z" fill="#ffe025"/>
+      </g>
+      <g id="grip">
+        <use href="#jaw"/>
+        <use href="#jaw" transform="translate(300 0) scale(-1 1)"/>
+      </g>
+      <rect id="grain" width="300" height="234" filter="url(#texture)" opacity=".135"/>
+    </defs>
+  </svg>
+</body>
+</html>
